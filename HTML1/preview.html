@@ -1,0 +1,881 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Christmas Nightmare - North Pole</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Nunito:wght@600;800;900&display=swap');
+*{box-sizing:border-box}
+body{margin:0;background:#050711;color:white;font-family:Nunito,Arial;overflow:hidden;touch-action:none}
+button{font-family:inherit;cursor:pointer;border:0;color:white;font-weight:900}
+#game{position:relative;width:min(100%,1000px);height:100dvh;margin:auto;background:#080d19;overflow:hidden}
+canvas{width:100%;height:100%;display:block}
+#hud{position:absolute;top:12px;left:12px;right:12px;display:none;justify-content:space-between;align-items:flex-start;gap:7px;pointer-events:none}
+.panel{background:#080d20d9;border:1px solid #a5c4dc45;border-radius:12px;padding:9px 12px;backdrop-filter:blur(8px);font-size:12px}
+#bars{width:145px}
+.bar{height:9px;background:#303b4d;border-radius:9px;overflow:hidden;margin-top:5px}
+.fill{height:100%;width:100%;transition:width .15s}
+#hpfill{background:#ef394f}
+#stamfill{background:#38c5e9}
+#bossbar{position:absolute;top:85px;left:12%;width:76%;display:none;text-align:center;z-index:3;font-size:11px;letter-spacing:2px}
+#bossfill{background:#d42c50}
+#topbuttons{position:absolute;right:12px;top:90px;display:none;gap:6px;z-index:4}
+.smallbtn{padding:9px 12px;border-radius:10px;background:#15243b;border:1px solid #ffffff30}
+#quest{position:absolute;left:12px;top:90px;display:none;max-width:180px;font-size:11px;line-height:1.7}
+#controls{position:absolute;bottom:20px;left:0;right:0;display:none;justify-content:space-between;align-items:end;padding:0 20px;pointer-events:none}
+#stick{width:120px;height:120px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff45;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#c9edff77;border:2px solid white;left:34px;top:34px;pointer-events:none}
+#attack{width:88px;height:88px;border-radius:50%;background:radial-gradient(#f47a7a,#9d152e);border:3px solid #ffc4c4;box-shadow:0 0 22px #ff334966;pointer-events:auto;font-size:13px;touch-action:none}
+#menu{position:absolute;inset:0;z-index:10;overflow-y:auto;background:linear-gradient(#050b1bdc,#080b19f5);display:flex;align-items:center;justify-content:center;padding:20px}
+.content{width:100%;max-width:560px;text-align:center;margin:auto}
+.logo{font-size:65px;filter:drop-shadow(0 0 18px #ff3333)}
+h1{font-family:Orbitron,monospace;font-size:clamp(30px,7vw,55px);line-height:1.18;margin:8px 0;color:#f6e9ed;text-shadow:0 0 20px #e32646,3px 3px #781c32}
+h2{font-family:Orbitron;color:#ffb7c4;font-size:20px}
+.sub{color:#b8c7da;font-size:14px;line-height:1.7}
+.card{background:#111b2d;border:1px solid #6b819b55;border-radius:15px;padding:14px;margin:10px 0}
+.btn{padding:13px 20px;border-radius:10px;background:linear-gradient(135deg,#d83a51,#79152d);font-size:14px;letter-spacing:1px;margin:5px;box-shadow:0 4px #4b1021}
+.btn.blue{background:linear-gradient(135deg,#237eac,#174268);box-shadow:0 4px #102b47}
+.btn.green{background:linear-gradient(135deg,#239c70,#135c48);box-shadow:0 4px #0b3e30}
+.btn.gold{background:linear-gradient(135deg,#e9b34d,#9c6219);box-shadow:0 4px #66400d}
+.btn:disabled{opacity:.4}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:#1a273c;padding:10px;border-radius:10px;font-size:12px}
+.small{font-size:11px;color:#9db3c9}
+#toast{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);background:#101d30;padding:13px 22px;border:1px solid #d85c6d;border-radius:12px;z-index:20;display:none;text-align:center}
+#crosshair{position:absolute;pointer-events:none;width:18px;height:18px;border:1px solid #fff9;border-radius:50%;display:none;z-index:2}
+@media(max-width:600px){
+ #hud{font-size:11px}
+ #quest{top:110px}
+ #topbuttons{top:105px}
+}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="c"></canvas>
+
+<div id="hud">
+ <div class="panel" id="bars">
+  <b>❤️ HEALTH</b><span id="hptext">100</span>
+  <div class="bar"><div class="fill" id="hpfill"></div></div>
+  <b>⚡ STAMINA</b>
+  <div class="bar"><div class="fill" id="stamfill"></div></div>
+ </div>
+ <div class="panel" style="text-align:center">
+  <div>🌙 NIGHT <b id="wave">1</b></div>
+  <div>💀 <b id="kills">0</b> KILLS</div>
+  <div>🪙 <b id="gold">0</b></div>
+ </div>
+ <div class="panel" style="text-align:center">
+  <div>🎁 GIFTS <b id="gifts">0</b></div>
+  <div>⭐ <b id="level">1</b></div>
+  <div id="weapon">❄️ Snow Blaster</div>
+ </div>
+</div>
+
+<div id="quest" class="panel"></div>
+<div id="bossbar">☠️ THE EVIL SANTA ☠️
+ <div class="bar"><div id="bossfill" class="fill"></div></div>
+</div>
+
+<div id="topbuttons">
+ <button class="smallbtn" onclick="pauseGame()">Ⅱ</button>
+ <button class="smallbtn" onclick="openShop()">🛒</button>
+</div>
+
+<div id="controls">
+ <div id="stick"><div id="knob"></div></div>
+ <button id="attack">❄️<br>ATTACK</button>
+</div>
+<div id="crosshair"></div>
+<div id="toast"></div>
+
+<div id="menu"><div class="content" id="content"></div></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $=id=>document.getElementById(id);
+const canvas=$('c'),ctx=canvas.getContext('2d');
+const game=$('game');
+
+let W=innerWidth,H=innerHeight,D=1;
+let running=false,paused=false,frame=0,last=0;
+let camera={x:0,y:0};
+let player, enemies=[],bullets=[],enemyBullets=[],gifts=[],particles=[],trees=[];
+let snow=[];
+let keys={},aim={x:0,y:-1},mouse={x:0,y:0};
+let joy={x:0,y:0,active:false};
+let attacking=false,shake=0;
+let audio=null,musicEnabled=true;
+let gameMode='survival',boss=null;
+let wave=1,kills=0,giftCount=0,score=0;
+let questGoal=10,questDone=false;
+let waveTimer=0,spawnTimer=0;
+let toastTimer;
+let saveData;
+
+const DEFAULT={
+ gold:0,best:0,maxWave:1,kills:0,
+ damage:1,speed:1,maxHP:100,
+ unlocked:[],weapon:'blaster',gifts:0
+};
+
+try{
+ saveData={...DEFAULT,...JSON.parse(localStorage.getItem('christmasNightmareSave')||'{}')};
+}catch(e){saveData={...DEFAULT}}
+
+function save(){
+ try{localStorage.setItem('christmasNightmareSave',JSON.stringify(saveData))}catch(e){}
+}
+
+function resize(){
+ const r=game.getBoundingClientRect();
+ W=r.width;H=r.height;
+ D=Math.min(devicePixelRatio||1,2);
+ canvas.width=W*D;canvas.height=H*D;
+ ctx.setTransform(D,0,0,D,0,0);
+}
+window.addEventListener('resize',resize);
+resize();
+
+function panel(html){
+ $('content').innerHTML=html;
+ $('menu').style.display='flex';
+}
+
+function home(){
+ running=false;paused=false;
+ $('hud').style.display='none';
+ $('controls').style.display='none';
+ $('topbuttons').style.display='none';
+ $('quest').style.display='none';
+ $('bossbar').style.display='none';
+ panel(`
+ <div class="logo">🎅☠️❄️</div>
+ <h1>CHRISTMAS<br>NIGHTMARE</h1>
+ <h2>THE CURSE OF THE NORTH POLE</h2>
+ <p class="sub">December 24th. The snow is red.<br>The elves are gone. Santa is coming for you.</p>
+ <div class="card">
+  <div class="grid">
+   <div class="stat">🪙 GOLD<br><b>${saveData.gold}</b></div>
+   <div class="stat">🏆 BEST NIGHT<br><b>${saveData.best}</b></div>
+   <div class="stat">💀 TOTAL KILLS<br><b>${saveData.kills}</b></div>
+   <div class="stat">🎁 GIFTS<br><b>${saveData.gifts}</b></div>
+  </div>
+ </div>
+ <button class="btn" style="width:90%" onclick="startGame()">▶ ENTER THE NIGHT</button>
+ <div class="grid">
+  <button class="btn blue" onclick="openShop()">🛒 ARMORY</button>
+  <button class="btn gold" onclick="howTo()">📜 SURVIVAL GUIDE</button>
+ </div>
+ <p class="small">A fictional horror adventure. All progress saved locally.</p>
+ `);
+}
+
+window.home=home;
+
+function howTo(){
+ panel(`
+ <h1>SURVIVAL GUIDE</h1>
+ <div class="card" style="text-align:left;line-height:2">
+  🕹️ Move: WASD / Arrow keys / joystick<br>
+  ❄️ Attack: Mouse click / Space / Attack button<br>
+  🏃 Sprint: Shift<br>
+  🎁 Collect gifts for extra gold<br>
+  💀 Eliminate monsters to earn XP<br>
+  🛒 Buy upgrades between waves<br>
+  👹 Every fifth night brings Evil Santa!<br>
+  ❤️ Do not let your health reach zero.
+ </div>
+ <button class="btn blue" onclick="home()">BACK</button>
+ `);
+}
+window.howTo=howTo;
+
+function openShop(){
+ if(running&&!paused){pauseGame(true)}
+ const items=[
+  ['damage','❄️','Ice Damage','Increase attack damage',65],
+  ['speed','👟','Swift Boots','Move faster',50],
+  ['maxHP','❤️','Health Upgrade','Increase maximum health',70],
+  ['heal','💊','Healing Potion','Restore health',35],
+  ['rifle','🔫','Frost Rifle','Powerful piercing shots',150],
+  ['rapid','⚡','Rapid Fire','Faster attacks',100]
+ ];
+ panel(`
+ <h1>THE ARMORY</h1>
+ <p class="sub">Spend your gold to survive another night.</p>
+ <div class="card">🪙 GOLD: <b>${saveData.gold}</b></div>
+ <div class="grid">
+ ${items.map(i=>`
+ <div class="stat">
+  <div style="font-size:28px">${i[1]}</div>
+  <b>${i[2]}</b><p class="small">${i[3]}</p>
+  <button class="btn blue" onclick="buy('${i[0]}',${i[4]})">${i[4]} 🪙</button>
+ </div>`).join('')}
+ </div>
+ <button class="btn green" onclick="closeShop()">RETURN TO GAME</button>
+ <button class="btn blue" onclick="home()">HOME</button>
+ `);
+}
+window.openShop=openShop;
+
+function buy(item,cost){
+ if(saveData.gold<cost){toast('NOT ENOUGH GOLD');return}
+ saveData.gold-=cost;
+ if(item==='heal'){
+  if(player)player.hp=Math.min(player.maxHP,player.hp+50);
+ }else if(item==='rifle'){
+  saveData.weapon='rifle';
+ }else if(item==='rapid'){
+  saveData.rapid=true;
+ }else if(item==='damage'){
+  saveData.damage++;
+ }else if(item==='speed'){
+  saveData.speed++;
+ }else if(item==='maxHP'){
+  saveData.maxHP+=20;
+  if(player){player.maxHP+=20;player.hp+=20}
+ }
+ save();updateHUD();openShop();
+ toast('UPGRADE PURCHASED!');
+}
+window.buy=buy;
+
+function closeShop(){
+ $('menu').style.display='none';
+ if(running){
+  paused=false;
+  last=performance.now();
+  requestAnimationFrame(loop);
+ }
+}
+window.closeShop=closeShop;
+
+function startGame(){
+ init();
+ $('menu').style.display='none';
+ $('hud').style.display='flex';
+ $('controls').style.display='flex';
+ $('topbuttons').style.display='flex';
+ $('quest').style.display='block';
+ running=true;paused=false;
+ last=performance.now();
+ requestAnimationFrame(loop);
+ sound(440,.1);
+}
+window.startGame=startGame;
+
+function init(){
+ wave=1;kills=0;giftCount=0;score=0;
+ frame=0;spawnTimer=0;waveTimer=0;
+ questGoal=10;questDone=false;
+ enemies=[];bullets=[];enemyBullets=[];gifts=[];particles=[];
+ boss=null;shake=0;
+ player={
+  x:0,y:0,hp:saveData.maxHP,maxHP:saveData.maxHP,
+  stamina:100,damage:10*saveData.damage,
+  speed:3.2+saveData.speed*.25,
+  attackCooldown:0,invulnerable:0,
+  xp:0,level:1,angle:0
+ };
+ camera.x=0;camera.y=0;
+ trees=[];
+ for(let i=0;i<65;i++){
+  let x=(Math.random()-.5)*2600;
+  let y=(Math.random()-.5)*2600;
+  if(Math.hypot(x,y)>180)trees.push({x,y,s:35+Math.random()*30});
+ }
+ snow=Array.from({length:120},()=>({
+  x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+0.5,v:.4+Math.random()*1.5
+ }));
+ updateHUD();
+}
+
+function sound(freq=300,dur=.1,type='sine'){
+ if(!musicEnabled)return;
+ try{
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume();
+  let o=audio.createOscillator(),g=audio.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,audio.currentTime);
+  g.gain.setValueAtTime(.06,audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);
+  o.connect(g);g.connect(audio.destination);
+  o.start();o.stop(audio.currentTime+dur);
+ }catch(e){}
+}
+
+function updateHUD(){
+ $('hptext').textContent=Math.ceil(player.hp);
+ $('hpfill').style.width=Math.max(0,player.hp/player.maxHP*100)+'%';
+ $('stamfill').style.width=player.stamina+'%';
+ $('wave').textContent=wave;
+ $('kills').textContent=kills;
+ $('gold').textContent=saveData.gold;
+ $('gifts').textContent=giftCount;
+ $('level').textContent=player.level;
+ $('weapon').textContent=saveData.weapon==='rifle'?'🔫 Frost Rifle':'❄️ Snow Blaster';
+ $('quest').innerHTML=`<b>📜 NIGHT ${wave} OBJECTIVE</b><br>${questDone?'✓ OBJECTIVE COMPLETE':`Eliminate ${questGoal} monsters`}<br>Progress: ${Math.min(kills%questGoal,questGoal)}/${questGoal}`;
+}
+
+function worldPos(x,y){
+ return {x:x-camera.x+W/2,y:y-camera.y+H/2};
+}
+
+function circle(x,y,r,color,glow=0){
+ ctx.save();
+ ctx.fillStyle=color;
+ ctx.shadowBlur=glow;
+ ctx.shadowColor=color;
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+
+function drawGround(){
+ let g=ctx.createRadialGradient(W/2,H/2,50,W/2,H/2,Math.max(W,H)*.8);
+ g.addColorStop(0,'#243344');
+ g.addColorStop(.65,'#121e2b');
+ g.addColorStop(1,'#050a12');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+ // Perspective floor
+ ctx.strokeStyle='#7893a019';ctx.lineWidth=1;
+ let offsetX=(-camera.x*.25)%90;
+ let offsetY=(-camera.y*.25)%90;
+ for(let x=-100;x<W+100;x+=90){
+  ctx.beginPath();ctx.moveTo(x+offsetX,0);ctx.lineTo(x+offsetX,H);ctx.stroke();
+ }
+ for(let y=-100;y<H+100;y+=90){
+  ctx.beginPath();ctx.moveTo(0,y+offsetY);ctx.lineTo(W,y+offsetY);ctx.stroke();
+ }
+
+ // Snow patches
+ for(let i=0;i<20;i++){
+  let x=((i*173-camera.x*.4)%(W+200)+W+200)%(W+200)-100;
+  let y=((i*239-camera.y*.4)%(H+200)+H+200)%(H+200)-100;
+  circle(x,y,10+i%12,'#cde6ed10');
+ }
+}
+
+function drawTree(t){
+ let p=worldPos(t.x,t.y);
+ if(p.x<-100||p.x>W+100||p.y<-150||p.y>H+150)return;
+ let scale=Math.max(.5,Math.min(1.5,1+(p.y-H/2)/800));
+ ctx.save();ctx.translate(p.x,p.y);ctx.scale(scale,scale);
+ // Shadow
+ ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(8,12,35,12,0,0,7);ctx.fill();
+ // Trunk
+ ctx.fillStyle='#50301d';ctx.fillRect(-7,-10,14,34);
+ // branches
+ for(let i=0;i<3;i++){
+  ctx.fillStyle=['#123d35','#0b302b','#092722'][i];
+  ctx.beginPath();ctx.moveTo(0,-85+i*25);ctx.lineTo(-34+i*7,-5+i*13);ctx.lineTo(34-i*7,-5+i*13);ctx.closePath();ctx.fill();
+ }
+ circle(0,-82,4,'#ff333d',12);
+ ctx.restore();
+}
+
+function drawPlayer(){
+ let p=worldPos(player.x,player.y);
+ let flash=player.invulnerable>0&&Math.floor(frame/5)%2;
+ if(flash)return;
+ // Shadow
+ ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(p.x,p.y+14,21,9,0,0,7);ctx.fill();
+ ctx.save();ctx.translate(p.x,p.y);
+ ctx.rotate(player.angle);
+ // gun
+ ctx.fillStyle='#a9c9d8';ctx.fillRect(4,-6,24,12);
+ ctx.fillStyle='#526a82';ctx.fillRect(17,-4,18,8);
+ ctx.rotate(-player.angle);
+ // body
+ let grad=ctx.createRadialGradient(-5,-8,2,0,0,24);
+ grad.addColorStop(0,'#ff777c');grad.addColorStop(1,'#8b142d');
+ ctx.fillStyle=grad;
+ ctx.beginPath();ctx.ellipse(0,0,17,21,0,0,7);ctx.fill();
+ // face
+ circle(0,-8,10,'#efc6a2');
+ // hat
+ ctx.fillStyle='#c92843';
+ ctx.beginPath();ctx.moveTo(-12,-12);ctx.lineTo(9,-28);ctx.lineTo(12,-9);ctx.fill();
+ circle(10,-27,5,'white');
+ // belt
+ ctx.fillStyle='#ffd85b';ctx.fillRect(-13,5,26,4);
+ if(player.invulnerable>0){
+  ctx.strokeStyle='#8beaff';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,0,30,0,7);ctx.stroke();
+ }
+ ctx.restore();
+}
+
+function enemyType(){
+ let r=Math.random();
+ if(wave>=4&&r<.2)return 'brute';
+ if(wave>=2&&r<.35)return 'runner';
+ return 'elf';
+}
+
+function spawnEnemy(){
+ let angle=Math.random()*Math.PI*2;
+ let distance=480+Math.random()*170;
+ let type=enemyType();
+ enemies.push({
+  x:player.x+Math.cos(angle)*distance,
+  y:player.y+Math.sin(angle)*distance,
+  type,
+  hp:type==='brute'?75:type==='runner'?22:38,
+  max:type==='brute'?75:type==='runner'?22:38,
+  speed:type==='brute'?.65:type==='runner'?2.2:1.1,
+  damage:type==='brute'?17:9,
+  size:type==='brute'?26:17,
+  cooldown:0
+ });
+}
+
+function spawnBoss(){
+ boss={
+  x:player.x+Math.random()*400-200,
+  y:player.y-390,
+  hp:450+wave*50,max:450+wave*50,
+  size:43,attack:0
+ };
+ $('bossbar').style.display='block';
+ $('bossfill').style.width='100%';
+ toast('☠️ EVIL SANTA HAS ARRIVED!');
+ sound(80,.8,'sawtooth');
+}
+
+function drawEnemy(e){
+ let p=worldPos(e.x,e.y);
+ if(p.x<-80||p.x>W+80||p.y<-80||p.y>H+80)return;
+ let s=Math.max(.65,Math.min(1.3,1+(p.y-H/2)/900));
+ ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);
+ ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(3,13,e.size*1.2,7,0,0,7);ctx.fill();
+ if(e.type==='brute'){
+  ctx.fillStyle='#273a49';
+  ctx.beginPath();ctx.ellipse(0,0,25,29,0,0,7);ctx.fill();
+  circle(-9,-8,4,'#ff273a',15);circle(9,-8,4,'#ff273a',15);
+  ctx.fillStyle='#a7dce6';ctx.fillRect(-10,8,20,4);
+ }else{
+  ctx.fillStyle=e.type==='runner'?'#32475b':'#24604c';
+  ctx.beginPath();ctx.ellipse(0,0,15,20,0,0,7);ctx.fill();
+  circle(-6,-7,3,'#ff263b',13);circle(6,-7,3,'#ff263b',13);
+  ctx.fillStyle='#b8d7dd';ctx.fillRect(-7,5,14,3);
+  if(e.type==='runner'){
+   ctx.fillStyle='#7e2639';
+   ctx.beginPath();ctx.moveTo(-12,-10);ctx.lineTo(-20,-24);ctx.lineTo(-3,-14);ctx.fill();
+   ctx.beginPath();ctx.moveTo(12,-10);ctx.lineTo(20,-24);ctx.lineTo(3,-14);ctx.fill();
+  }
+ }
+ // health bar
+ ctx.fillStyle='#333';ctx.fillRect(-15,-29,30,4);
+ ctx.fillStyle='#ed4256';ctx.fillRect(-15,-29,30*Math.max(0,e.hp/e.max),4);
+ ctx.restore();
+}
+
+function drawBoss(){
+ if(!boss)return;
+ let p=worldPos(boss.x,boss.y);
+ ctx.save();ctx.translate(p.x,p.y);
+ ctx.shadowBlur=20;ctx.shadowColor='#f22';
+ ctx.font='78px Arial';ctx.textAlign='center';ctx.fillText('🎅',0,15);
+ ctx.shadowBlur=0;
+ ctx.fillStyle='#ffb5c4';ctx.font='12px Orbitron';
+ ctx.fillText('THE CURSED ONE',0,-55);
+ ctx.restore();
+ $('bossfill').style.width=Math.max(0,boss.hp/boss.max*100)+'%';
+}
+
+function attack(){
+ if(!running||paused||player.attackCooldown>0)return;
+ player.attackCooldown=saveData.rapid?9:19;
+ let target=null,dist=Infinity;
+ [...enemies,...(boss?[boss]:[])].forEach(e=>{
+  let d=Math.hypot(e.x-player.x,e.y-player.y);
+  if(d<dist){dist=d;target=e}
+ });
+ let a;
+ if(target&&dist<700){
+  a=Math.atan2(target.y-player.y,target.x-player.x);
+ }else a=player.angle;
+ player.angle=a;
+ let rifle=saveData.weapon==='rifle';
+ let count=rifle?2:1;
+ for(let i=0;i<count;i++){
+  let spread=(i-(count-1)/2)*.12;
+  bullets.push({
+   x:player.x+Math.cos(a)*24,y:player.y+Math.sin(a)*24,
+   vx:Math.cos(a+spread)*(rifle?13:10),
+   vy:Math.sin(a+spread)*(rifle?13:10),
+   damage:player.damage*(rifle?1.5:1),
+   life:75,pierce:rifle?1:0
+  });
+ }
+ sound(rifle?210:500,.08,'square');
+}
+
+function hurt(amount){
+ if(player.invulnerable>0)return;
+ player.hp-=amount;
+ player.invulnerable=42;
+ shake=10;
+ sound(90,.2,'sawtooth');
+ particlesAt(player.x,player.y,'#ff334f',9);
+ updateHUD();
+ if(player.hp<=0)endGame();
+}
+
+function particlesAt(x,y,color,n=6){
+ for(let i=0;i<n;i++){
+  let a=Math.random()*Math.PI*2;
+  let v=Math.random()*4+1;
+  particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:25,color});
+ }
+}
+
+function update(){
+ if(!running||paused)return;
+ frame++;
+
+ // Movement
+ let dx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0)+joy.x;
+ let dy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0)+joy.y;
+ let len=Math.hypot(dx,dy);
+ if(len>1){dx/=len;dy/=len}
+ let sprint=(keys.Shift||false)&&player.stamina>0&&len>0;
+ let velocity=player.speed*(sprint?1.65:1);
+ player.x+=dx*velocity;
+ player.y+=dy*velocity;
+ if(sprint)player.stamina=Math.max(0,player.stamina-.8);
+ else player.stamina=Math.min(100,player.stamina+.35);
+ if(len>.1)player.angle=Math.atan2(dy,dx);
+
+ camera.x+=(player.x-camera.x)*.09;
+ camera.y+=(player.y-camera.y)*.09;
+
+ if(player.attackCooldown>0)player.attackCooldown--;
+ if(player.invulnerable>0)player.invulnerable--;
+ if(attacking&&player.attackCooldown<=0)attack();
+
+ // Spawn
+ spawnTimer++;
+ let limit=Math.max(23,85-wave*5);
+ if(spawnTimer>limit&&enemies.length<Math.min(40,8+wave*2)){
+  spawnEnemy();spawnTimer=0;
+ }
+ if(wave%5===0&&!boss&&waveTimer===0)spawnBoss();
+
+ // Enemies
+ enemies.forEach((e,i)=>{
+  let dx=player.x-e.x,dy=player.y-e.y;
+  let d=Math.hypot(dx,dy)||1;
+  e.x+=dx/d*e.speed;
+  e.y+=dy/d*e.speed;
+  e.cooldown--;
+  if(d<e.size+15&&e.cooldown<=0){
+   hurt(e.damage);e.cooldown=55;
+  }
+ });
+
+ // Boss
+ if(boss){
+  let dx=player.x-boss.x,dy=player.y-boss.y;
+  let d=Math.hypot(dx,dy)||1;
+  boss.x+=dx/d*.65;boss.y+=dy/d*.65;
+  boss.attack--;
+  if(d<65&&boss.attack<=0){
+   hurt(24);boss.attack=65;
+  }
+  if(boss.hp<=0){
+   saveData.gold+=150+wave*10;
+   boss=null;$('bossbar').style.display='none';
+   toast('🏆 EVIL SANTA DEFEATED! + GOLD');
+   sound(850,.5);
+   save();
+  }
+ }
+
+ // Player bullets
+ bullets.forEach((b,i)=>{
+  b.x+=b.vx;b.y+=b.vy;b.life--;
+  let hit=false;
+  enemies.forEach((e,j)=>{
+   if(Math.hypot(e.x-b.x,e.y-b.y)<e.size+5){
+    e.hp-=b.damage;particlesAt(b.x,b.y,'#baf4ff',3);
+    hit=true;
+    if(e.hp<=0){
+     enemies.splice(j,1);
+     kills++;score+=10;player.xp+=10;
+     saveData.gold+=3;
+     if(Math.random()<.18)spawnGift(e.x,e.y);
+     if(player.xp>=player.level*50){
+      player.xp=0;player.level++;
+      player.maxHP+=10;player.hp=Math.min(player.maxHP,player.hp+25);
+      player.damage+=2;
+      toast('⭐ LEVEL UP! LEVEL '+player.level);
+      sound(850,.3);
+     }
+     if(kills%questGoal===0){
+      saveData.gold+=40;toast('📜 QUEST COMPLETE! +40 GOLD');
+     }
+    }
+   }
+  });
+  if(boss&&Math.hypot(boss.x-b.x,boss.y-b.y)<boss.size+8){
+   boss.hp-=b.damage;hit=true;
+  }
+  if(hit&&b.pierce>0)b.pierce--;
+  else if(hit||b.life<=0)bullets.splice(i,1);
+ });
+
+ // Gifts
+ gifts.forEach((g,i)=>{
+  g.life--;
+  if(Math.hypot(g.x-player.x,g.y-player.y)<35){
+   giftCount++;score+=25;saveData.gold+=12;
+   saveData.gifts++;particlesAt(g.x,g.y,'#ffda68',12);
+   gifts.splice(i,1);sound(900,.1);
+   updateHUD();
+  }else if(g.life<=0)gifts.splice(i,1);
+ });
+
+ // Particles
+ particles.forEach((p,i)=>{
+  p.x+=p.vx;p.y+=p.vy;p.life--;
+  if(p.life<=0)particles.splice(i,1);
+ });
+
+ if(frame%60===0){
+  waveTimer++;
+  if(waveTimer>=55){
+   wave++;waveTimer=0;
+   saveData.maxWave=Math.max(saveData.maxWave,wave);
+   toast('🌙 NIGHT '+wave+' BEGINS');
+   sound(120,.5,'sawtooth');
+   if(wave%5===0)spawnBoss();
+  }
+  saveData.best=Math.max(saveData.best,score);
+  updateHUD();save();
+ }
+}
+
+function spawnGift(x,y){
+ gifts.push({x,y,life:800});
+}
+
+function drawWorld(){
+ ctx.save();
+ if(shake>0){
+  ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  shake*=.82;
+ }
+ drawGround();
+ trees.sort((a,b)=>a.y-b.y);
+ trees.forEach(drawTree);
+
+ // Gifts
+ gifts.forEach(g=>{
+  let p=worldPos(g.x,g.y);
+  ctx.font='27px Arial';ctx.textAlign='center';
+  ctx.shadowBlur=15;ctx.shadowColor='#ffdb62';
+  ctx.fillText('🎁',p.x,p.y);ctx.shadowBlur=0;
+ });
+
+ // Bullets
+ bullets.forEach(b=>{
+  let p=worldPos(b.x,b.y);
+  circle(p.x,p.y,5,'#b8f5ff',13);
+ });
+
+ enemies.forEach(drawEnemy);
+ drawBoss();
+ drawPlayer();
+
+ particles.forEach(p=>{
+  let q=worldPos(p.x,p.y);
+  ctx.globalAlpha=Math.max(0,p.life/25);
+  circle(q.x,q.y,3,p.color);
+ });
+ ctx.globalAlpha=1;
+
+ // Fog and darkness vignette
+ let vignette=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.12,W/2,H/2,Math.max(W,H)*.68);
+ vignette.addColorStop(0,'transparent');
+ vignette.addColorStop(.6,'#02071122');
+ vignette.addColorStop(1,'#000714df');
+ ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
+
+ // Flashlight effect
+ let p=worldPos(player.x,player.y);
+ let light=ctx.createRadialGradient(p.x,p.y,15,p.x,p.y,260);
+ light.addColorStop(0,'#fff7d522');
+ light.addColorStop(.55,'#d9eaff12');
+ light.addColorStop(1,'transparent');
+ ctx.fillStyle=light;ctx.fillRect(0,0,W,H);
+
+ // Snow
+ snow.forEach(s=>{
+  ctx.fillStyle='#ffffffaa';
+  ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill();
+  s.x-=.3;s.y+=s.v;
+  if(s.y>H){s.y=-5;s.x=Math.random()*W}
+  if(s.x<0)s.x=W;
+ });
+ ctx.restore();
+}
+
+function loop(now){
+ if(!running||paused)return;
+ let delta=Math.min((now-last)/16.67,2);
+ last=now;
+ update();
+ drawWorld();
+ if(player.hp<=0)return;
+ requestAnimationFrame(loop);
+}
+
+function pauseGame(fromShop=false){
+ if(!running)return;
+ paused=true;
+ panel(`
+ <div class="logo">⏸️</div><h1>PAUSED</h1>
+ <p class="sub">The darkness is waiting...</p>
+ <button class="btn green" onclick="resume()">▶ RESUME</button>
+ <button class="btn blue" onclick="openShop()">🛒 ARMORY</button>
+ <button class="btn" onclick="home()">🏠 EXIT</button>
+ `);
+}
+window.pauseGame=pauseGame;
+
+function resume(){
+ paused=false;$('menu').style.display='none';
+ last=performance.now();
+ requestAnimationFrame(loop);
+}
+window.resume=resume;
+
+function endGame(){
+ if(!running)return;
+ running=false;paused=false;
+ saveData.best=Math.max(saveData.best,score);
+ saveData.gold+=Math.floor(score/20);
+ saveData.kills+=kills;
+ save();
+ $('hud').style.display='none';
+ $('controls').style.display='none';
+ $('topbuttons').style.display='none';
+ $('quest').style.display='none';
+ $('bossbar').style.display='none';
+ sound(65,.8,'sawtooth');
+ panel(`
+ <div class="logo">💀🎅</div>
+ <h1>YOU DIED</h1>
+ <h2>THE NORTH POLE HAS FALLEN</h2>
+ <div class="card">
+  <div class="grid">
+   <div class="stat">🌙 NIGHT<br><b>${wave}</b></div>
+   <div class="stat">💀 KILLS<br><b>${kills}</b></div>
+   <div class="stat">⭐ SCORE<br><b>${score}</b></div>
+   <div class="stat">🎁 GIFTS<br><b>${giftCount}</b></div>
+  </div>
+  <p>🪙 Earned ${Math.floor(score/20)} bonus gold</p>
+ </div>
+ <button class="btn" onclick="startGame()">↻ TRY AGAIN</button>
+ <button class="btn blue" onclick="home()">MAIN MENU</button>
+ `);
+}
+
+function toast(message){
+ let el=$('toast');
+ el.textContent=message;el.style.display='block';
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>el.style.display='none',1800);
+}
+
+// Keyboard
+document.addEventListener('keydown',e=>{
+ keys[e.key]=true;
+ if(e.code==='Space'){e.preventDefault();attacking=true}
+ if(e.key==='Escape'&&running)pauseGame();
+});
+document.addEventListener('keyup',e=>{
+ keys[e.key]=false;
+ if(e.code==='Space')attacking=false;
+});
+
+// Mouse aiming and attacking
+canvas.addEventListener('pointermove',e=>{
+ const r=canvas.getBoundingClientRect();
+ mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;
+ if(player){
+  let p=worldPos(player.x,player.y);
+  player.angle=Math.atan2(mouse.y-p.y,mouse.x-p.x);
+ }
+});
+canvas.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'){
+  attacking=true;
+  attack();
+ }
+});
+window.addEventListener('pointerup',()=>{attacking=false});
+
+// Mobile joystick
+const stick=$('stick'),knob=$('knob');
+stick.addEventListener('pointerdown',e=>{
+ joy.active=true;stick.setPointerCapture(e.pointerId);moveStick(e);
+});
+stick.addEventListener('pointermove',e=>{if(joy.active)moveStick(e)});
+stick.addEventListener('pointerup',resetStick);
+stick.addEventListener('pointercancel',resetStick);
+function moveStick(e){
+ const r=stick.getBoundingClientRect();
+ let x=e.clientX-(r.left+r.width/2);
+ let y=e.clientY-(r.top+r.height/2);
+ let d=Math.hypot(x,y),max=38;
+ if(d>max){x=x/d*max;y=y/d*max}
+ joy.x=x/max;joy.y=y/max;
+ knob.style.left=(34+x)+'px';
+ knob.style.top=(34+y)+'px';
+}
+function resetStick(){
+ joy.x=0;joy.y=0;joy.active=false;
+ knob.style.left='34px';knob.style.top='34px';
+}
+
+$('attack').addEventListener('pointerdown',e=>{
+ e.preventDefault();attacking=true;attack();
+});
+$('attack').addEventListener('pointerup',()=>attacking=false);
+$('attack').addEventListener('pointercancel',()=>attacking=false);
+
+// Background
+function idle(){
+ if(!running){
+  if(!player)player={x:0,y:0,hp:100,maxHP:100,stamina:100,angle:0,invulnerable:0};
+  camera.x+=Math.sin(Date.now()*.0003)*.2;
+  camera.y+=Math.cos(Date.now()*.0003)*.2;
+  drawWorld();
+  requestAnimationFrame(idle);
+ }
+}
+
+// Initialize decorative trees and snow
+for(let i=0;i<65;i++){
+ trees.push({x:(Math.random()-.5)*2400,y:(Math.random()-.5)*2400,s:40});
+}
+snow=Array.from({length:120},()=>({
+ x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+.5,v:.4+Math.random()*1.5
+}));
+home();
+idle();
+
+})();
+</script>
+</body>
+</html>
